@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>海波·解卦台</title>
+
+    <!-- PWA 核心：manifest 内联 -->
+    <script>
+        // 内联 manifest，无需单独文件
+        const manifest = {
+            name: "海波·解卦台",
+            short_name: "解卦台",
+            description: "十六主星 · 八卦阴阳 · 一眼明心",
+            start_url: location.href,
+            display: "standalone",
+            background_color: "#f7f4ed",
+            theme_color: "#f7f4ed",
+            icons: [
+                {
+                    src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='32' fill='%23f7f4ed'/%3E%3Ctext x='96' y='120' font-size='80' text-anchor='middle' fill='%232c2822' font-family='serif'%3E☰%3C/text%3E%3C/svg%3E",
+                    sizes: "192x192",
+                    type: "image/svg+xml"
+                },
+                {
+                    src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%23f7f4ed'/%3E%3Ctext x='256' y='320' font-size='200' text-anchor='middle' fill='%232c2822' font-family='serif'%3E☰%3C/text%3E%3C/svg%3E",
+                    sizes: "512x512",
+                    type: "image/svg+xml"
+                }
+            ]
+        };
+
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestURL = URL.createObjectURL(blob);
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = manifestURL;
+        document.head.appendChild(link);
+    </script>
+
+    <!-- 原有样式，未做任何修改 -->
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Noto Serif SC", "华文楷体", "楷体", "KaiTi", "宋体", "SimSun", serif;
+            background: #f7f4ed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            color: #3e3a35;
+        }
+
+        .container {
+            background: #fffdf8;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(62, 58, 53, 0.08);
+            padding: 40px 32px;
+            max-width: 600px;
+            width: 100%;
+            border: 1px solid #e5ded2;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 400;
+            letter-spacing: 0.1em;
+            margin-bottom: 4px;
+            color: #2c2822;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 0.9rem;
+            color: #8c8273;
+            margin-bottom: 36px;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid #e5ded2;
+            padding-bottom: 20px;
+        }
+
+        .query-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+        }
+
+        .query-area label {
+            font-weight: 600;
+            color: #5c5549;
+            letter-spacing: 0.05em;
+            white-space: nowrap;
+        }
+
+        select {
+            flex: 1 1 auto;
+            padding: 12px 16px;
+            font-size: 1rem;
+            font-family: inherit;
+            border: 1px solid #d4ccbe;
+            border-radius: 8px;
+            background: #fffef9;
+            color: #3e3a35;
+            cursor: pointer;
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M6 8L1 3h10z' fill='%238c8273'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 16px center;
+            transition: all 0.2s;
+            min-width: 160px;
+        }
+
+        select:hover {
+            border-color: #b8a88a;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #8c7a5a;
+            box-shadow: 0 0 0 3px rgba(140, 122, 90, 0.1);
+        }
+
+        .btn {
+            padding: 12px 20px;
+            font-size: 1rem;
+            font-family: inherit;
+            border: 1px solid #d4ccbe;
+            border-radius: 8px;
+            background: #fffef9;
+            color: #5c5549;
+            cursor: pointer;
+            letter-spacing: 0.05em;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            background: #f0ebe0;
+            border-color: #b8a88a;
+        }
+
+        .btn-reset {
+            background: #faf7f0;
+            border: 1px solid #d4ccbe;
+        }
+
+        .result-display {
+            background: #faf7f0;
+            border: 1px solid #e5ded2;
+            border-radius: 16px;
+            padding: 24px;
+            text-align: center;
+            margin-bottom: 28px;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .result-display .gua-symbol {
+            font-size: 5rem;
+            line-height: 1.2;
+            color: #2c2822;
+            font-family: "Noto Serif SC", "宋体", serif;
+        }
+
+        .result-display .gua-name {
+            font-size: 2rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            color: #2c2822;
+            margin: 6px 0;
+        }
+
+        .result-display .star-name {
+            font-size: 1.1rem;
+            color: #5c5549;
+            margin-bottom: 4px;
+        }
+
+        .result-display .yin-yang-tag {
+            display: inline-block;
+            padding: 2px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            margin-top: 6px;
+        }
+
+        .yang-tag {
+            background: #f5e6d3;
+            color: #8b5e3c;
+        }
+
+        .yin-tag {
+            background: #dce0e8;
+            color: #3a4a5c;
+        }
+
+        .result-display .pair-info {
+            margin-top: 12px;
+            font-size: 0.9rem;
+            color: #8c8273;
+            border-top: 1px dashed #d4ccbe;
+            padding-top: 12px;
+            width: 100%;
+        }
+
+        .history-section {
+            border-top: 1px solid #e5ded2;
+            padding-top: 20px;
+        }
+
+        .history-title {
+            font-weight: 600;
+            color: #5c5549;
+            letter-spacing: 0.05em;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
+        }
+
+        .history-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #faf7f0;
+            border: 1px solid #e5ded2;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-size: 0.9rem;
+            color: #3e3a35;
+        }
+
+        .history-item .mini-symbol {
+            font-size: 1.5rem;
+            min-width: 36px;
+            text-align: center;
+        }
+
+        .history-item .info {
+            flex: 1;
+        }
+
+        .history-item .mini-yin-yang {
+            font-size: 0.7rem;
+            padding: 1px 8px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+
+        .placeholder {
+            color: #b8a88a;
+            font-size: 1rem;
+            letter-spacing: 0.05em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>海波·解卦台</h1>
+        <div class="subtitle">十六主星 · 八卦阴阳 · 一眼明心</div>
+
+        <!-- 查询区 -->
+        <div class="query-area">
+            <label for="starSelect">选择主星：</label>
+            <select id="starSelect">
+                <option value="">-- 请选择 --</option>
+            </select>
+            <button class="btn btn-reset" id="resetBtn">↺ 重置</button>
+        </div>
+
+        <!-- 当前结果显示 -->
+        <div class="result-display" id="currentResult">
+            <span class="placeholder">择星观象 · 明心见性</span>
+        </div>
+
+        <!-- 历史记录 -->
+        <div class="history-section">
+            <div class="history-title">📜 最近查询记录（最多10条）</div>
+            <ul class="history-list" id="historyList">
+                <li class="placeholder" style="list-style:none; text-align:center; padding:20px;">暂无记录</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // ========== 十六主星映射表 ==========
+        const hexagramMap = {
+            "紫微": { gua:"乾", symbol:"☰", yinYang:"阳", pair:"武曲", desc:"创造·领导·主宰" },
+            "武曲": { gua:"乾", symbol:"☰", yinYang:"阴", pair:"紫微", desc:"执行·决断·刚毅" },
+            "天府": { gua:"坤", symbol:"☷", yinYang:"阳", pair:"天相", desc:"承载·包容·库藏" },
+            "天相": { gua:"坤", symbol:"☷", yinYang:"阴", pair:"天府", desc:"辅佐·协调·秩序" },
+            "破军": { gua:"震", symbol:"☳", yinYang:"阳", pair:"七杀", desc:"破局·启动·先锋" },
+            "七杀": { gua:"震", symbol:"☳", yinYang:"阴", pair:"破军", desc:"开拓·肃杀·深耕" },
+            "贪狼": { gua:"巽", symbol:"☴", yinYang:"阳", pair:"巨门", desc:"交际·传播·欲望" },
+            "巨门": { gua:"巽", symbol:"☴", yinYang:"阴", pair:"贪狼", desc:"深研·口舌·暗蔽" },
+            "太阳": { gua:"坎", symbol:"☵", yinYang:"阳", pair:"太阴", desc:"博爱·光明·付出" },
+            "太阴": { gua:"坎", symbol:"☵", yinYang:"阴", pair:"太阳", desc:"内敛·情感·智慧" },
+            "廉贞": { gua:"离", symbol:"☲", yinYang:"阳", pair:"禄存", desc:"激情·美丽·秩序" },
+            "禄存": { gua:"离", symbol:"☲", yinYang:"阴", pair:"廉贞", desc:"财富·积累·稳定" },
+            "天梁": { gua:"艮", symbol:"☶", yinYang:"阳", pair:"天同", desc:"担当·庇荫·稳重" },
+            "天同": { gua:"艮", symbol:"☶", yinYang:"阴", pair:"天梁", desc:"知足·安逸·福气" },
+            "天机": { gua:"兑", symbol:"☱", yinYang:"阳", pair:"天马", desc:"谋划·灵动·言说" },
+            "天马": { gua:"兑", symbol:"☱", yinYang:"阴", pair:"天机", desc:"流动·机遇·奔波" },
+            "空宫": { gua:"借象", symbol:"◯", yinYang:"", pair:"", desc:"隐卦待时，借对宫为用" }
+        };
+
+        // 历史记录队列（最多10条）
+        let historyQueue = [];
+
+        // 初始化下拉菜单
+        function initSelect() {
+            const select = document.getElementById('starSelect');
+            select.innerHTML = '<option value="">-- 请选择 --</option>';
+            Object.keys(hexagramMap).forEach(star => {
+                const option = document.createElement('option');
+                option.value = star;
+                option.textContent = star;
+                select.appendChild(option);
+            });
+        }
+
+        // 显示当前结果
+        function showResult(star) {
+            const info = hexagramMap[star];
+            if (!info) return;
+            
+            const currentDiv = document.getElementById('currentResult');
+            const yinYangClass = info.yinYang === '阳' ? 'yang-tag' : (info.yinYang === '阴' ? 'yin-tag' : '');
+            const pairHTML = info.pair ? 
+                `<div class="pair-info">同卦另一面：${info.pair}（${info.yinYang === '阳' ? '阴' : '阳'}）· ${hexagramMap[info.pair].desc}</div>` : 
+                '';
+            
+            currentDiv.innerHTML = `
+                <div class="gua-symbol">${info.symbol}</div>
+                <div class="gua-name">${info.gua}卦</div>
+                <div class="star-name">${star}</div>
+                <span class="yin-yang-tag ${yinYangClass}">${info.yinYang ? info.yinYang + '性' : ''}</span>
+                <div style="font-size:0.9rem; color:#6b6256; margin-top:6px;">${info.desc}</div>
+                ${pairHTML}
+            `;
+        }
+
+        // 添加到历史记录
+        function addHistory(star) {
+            const info = hexagramMap[star];
+            if (!info) return;
+            
+            const record = {
+                star: star,
+                symbol: info.symbol,
+                gua: info.gua,
+                yinYang: info.yinYang
+            };
+            
+            historyQueue.push(record);
+            if (historyQueue.length > 10) {
+                historyQueue.shift();
+            }
+            
+            renderHistory();
+        }
+
+        // 渲染历史记录列表
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            if (historyQueue.length === 0) {
+                list.innerHTML = '<li class="placeholder" style="list-style:none; text-align:center; padding:20px;">暂无记录</li>';
+                return;
+            }
+            
+            list.innerHTML = historyQueue.map(rec => {
+                const yinYangClass = rec.yinYang === '阳' ? 'yang-tag' : (rec.yinYang === '阴' ? 'yin-tag' : '');
+                return `
+                    <li class="history-item">
+                        <span class="mini-symbol">${rec.symbol}</span>
+                        <div class="info">
+                            <strong>${rec.star}</strong> → ${rec.gua}卦
+                            <span class="mini-yin-yang ${yinYangClass}" style="margin-left:6px;">${rec.yinYang || ''}</span>
+                        </div>
+                    </li>
+                `;
+            }).join('');
+        }
+
+        // 重置一切
+        function resetAll() {
+            document.getElementById('starSelect').value = '';
+            document.getElementById('currentResult').innerHTML = '<span class="placeholder">择星观象 · 明心见性</span>';
+            historyQueue = [];
+            renderHistory();
+        }
+
+        // 事件绑定
+        function bindEvents() {
+            const select = document.getElementById('starSelect');
+            const resetBtn = document.getElementById('resetBtn');
+            
+            select.addEventListener('change', function() {
+                const star = this.value;
+                if (star) {
+                    showResult(star);
+                    addHistory(star);
+                } else {
+                    document.getElementById('currentResult').innerHTML = '<span class="placeholder">择星观象 · 明心见性</span>';
+                }
+            });
+            
+            resetBtn.addEventListener('click', resetAll);
+        }
+
+        // 注册 Service Worker（PWA 离线缓存核心）
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register(
+                    URL.createObjectURL(
+                        new Blob(
+                            [`self.addEventListener('fetch', e => {
+                                e.respondWith(
+                                    caches.match(e.request).then(r => r || fetch(e.request))
+                                );
+                            });`],
+                            { type: 'application/javascript' }
+                        )
+                    )
+                );
+            });
+        }
+
+        // 启动
+        window.onload = function() {
+            initSelect();
+            bindEvents();
+        };
+    </script>
+</body>
+</html>
